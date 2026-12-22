@@ -14,7 +14,7 @@ describe('isRecord', () => {
 });
 
 describe('isImage', () => {
-    it.each(['general', 'sensitive', 'questionable', 'explicit'])('accepts a valid %s post', (rating) => {
+    it.each(['general', 'safe', 'explicit', undefined])('accepts a valid post rated %s', (rating) => {
         expect(isImage({ ...post, rating }, 'safebooru.org')).toBe(true);
     });
 
@@ -27,8 +27,6 @@ describe('isImage', () => {
         { ...post, id: 1.5 },
         { ...post, id: '42' },
         { ...post, id: Number.MAX_SAFE_INTEGER + 1 },
-        { ...post, rating: undefined },
-        { ...post, rating: 'safe' },
         { ...post, file_url: 12 },
         { ...post, file_url: 'broken' },
     ])('rejects malformed posts: %s', (value) => {

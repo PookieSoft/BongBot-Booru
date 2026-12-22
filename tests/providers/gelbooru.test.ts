@@ -176,7 +176,7 @@ describe('suggest', () => {
     });
 });
 
-it.each(['general', 'sensitive', 'questionable', 'explicit'])(
+it.each(['general', 'sensitive', 'questionable', 'explicit', 'unknown', undefined])(
     'accepts the %s rating when SFW filtering is disabled',
     async (rating) => {
         const { api, get } = provider({ post: [{ ...post, rating }] }, { sfw: false });
@@ -186,7 +186,6 @@ it.each(['general', 'sensitive', 'questionable', 'explicit'])(
 );
 
 it.each([
-    { ...post, rating: 'unknown' },
     { ...post, file_url: 'https://attacker.test/image.png' },
     { ...post, file_url: 'https://gelbooru.com/image.webm' },
 ])('rejects invalid posts', async (invalid) => {

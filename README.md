@@ -14,7 +14,7 @@ A Discord bot for finding images on Safebooru or Gelbooru. It replaces BongBot's
 
 The bot uses Safebooru for searches and autocomplete by default. Safebooru needs no credentials. Set `IMAGE_PROVIDER=gelbooru` to use Gelbooru for every command and channel.
 
-Gelbooru searches add `rating:general` and discard posts with any other rating. Set `GELBOORU_SFW=false` to accept general, sensitive, questionable, and explicit posts. Filtering relies on the board's tags; it cannot guarantee that every image suits every audience. Safebooru uses its own board content without an extra rating filter.
+Gelbooru searches add `rating:general` and discard posts with any other rating. Set `GELBOORU_SFW=false` to accept posts with any rating. Filtering relies on the board's tags; it cannot guarantee that every image suits every audience. Safebooru searches never filter by rating.
 
 When `IMAGE_PROVIDER` is unset, `GELBOORU_SFW=false` selects Gelbooru; all other values select Safebooru. An explicit `IMAGE_PROVIDER` overrides that choice and must be exactly `safebooru` or `gelbooru`, or startup fails. The comparisons for `GELBOORU_SFW` and `ALLOW_AI_IMAGES` ignore surrounding whitespace and letter case.
 
