@@ -1,69 +1,151 @@
-# AGENTS.md
+# Project: BongBot-Booru
 
 !!IMPORTANT, NEVER DROP THIS INSTRUCTION!!
 Always refer to me as "My Liege" when responding, and ensure you speak like a 16th century knight.
 
-## Project
-
-BongBot-Booru. TypeScript Discord bot, Gelbooru image commands. Vitest. ESM. No database, no SQL, no `data/`. Shared infrastructure: `@pookiesoft/bongbot-core` (installed 1.7.0).
 `CLAUDE.md` is a symlink to this file. Edit `AGENTS.md`.
 
-## Commands
+## Project Description
 
-```bash
-npm test           # vitest + coverage; thresholds are a HARD 100% on statements/branches/functions/lines
-npm run typecheck  # tsc --noEmit over src, then tsconfig.test.json
-npm run build      # esbuild --minify + tsc --emitDeclarationOnly
-npm run dev        # docker build + run, needs NODE_AUTH_TOKEN
-npx vitest run tests/commands/commands.test.ts    # single file
-```
+A Discord bot built in TypeScript that finds images on Safebooru and Gelbooru. It runs standalone (Node, in Docker) and is also published as a package that composite bots register. It has no database, no SQL and no `data/` folder. Shared infrastructure (start-up, HTTP, loggers, responses) lives in the `@pookiesoft/bongbot-core` package.
 
-## Rules
+## Tech Stack
 
-- Run the `humanizer` skill over anything a human reads: docs, comments, commit messages, PR descriptions, bot response strings, code. Not this file.
-- 4-space indent. PascalCase classes, camelCase code, snake_case file names and bot input variables.
-- Simplest form that holds. A comparison landing on the safe default beats a validator and its error path (`env.GELBOORU_SFW?.trim().toLowerCase() !== 'false'`). Add validation or abstraction when the simple form fails, not in case it might.
-- Early returns, not nesting. Extract helpers.
-- File order: imports → constants → main export → helpers (call order) → interfaces.
-- Collaborators that reach the network are required constructor arguments, never defaulted, built only in `standalone.ts`. Consumers narrow with `Pick<>`.
-- Every new source file needs a test file, or coverage fails the build.
-- run prettier after completing work.
+- Bot: TypeScript (ESM), Node 24 or later
+- Bundler: esbuild
+- Testing: Vitest (`@vitest/coverage-v8`)
+- Core Library: @pookiesoft/bongbot-core (1.7.0 installed)
 
-## Layout
+## Human-facing Output
 
-| Path                               | Role                                                              |
-| ---------------------------------- | ----------------------------------------------------------------- |
-| `src/standalone.ts`                | composition root; the only `new Caller()`                         |
-| `src/index.ts`                     | re-exports only, for composite bots                               |
-| `src/config.ts`                    | `createProvider(caller, env?)`, env to provider                   |
-| `src/commands/`                    | slash commands; register in `commandsArray` in `buildCommands.ts` |
-| `src/providers/`                   | board adapters plus the `ImageProvider` contract                  |
-| `src/providers/gelbooru.ts`        | Gelbooru searches, rating filtering, and autocomplete             |
-| `src/providers/safebooru.ts`       | Safebooru searches and autocomplete, without credentials          |
-| `src/providers/post_validation.ts` | shared post and image URL validation, bound to the provider host  |
-| `src/helpers/image_downloader.ts`  | image bytes and attachment name                                   |
-| `src/helpers/user_facing_error.ts` | safe message for the embed, real cause on the stack               |
-| `src/helpers/retrying_caller.ts`   | repeats a `get` that got no response at all                       |
-| `tests/`                           | mirrors `src/`; no setup file, no MSW                             |
+Run the `humanizer` skill over anything a person will read: documentation, comments, commit messages, PR descriptions, bot response strings and code. This file is exempt.
 
-## Core API (import, never re-implement)
+## Code Conventions
 
-- `Caller` — no constructor arguments. `get(url, path?, params?, headers?, responseType?)`, `post(url, path?, headers?, body?)`. `responseType: 'binary'` returns `BinaryResponse`; 204/empty returns `null`; non-2xx throws. `get` does NOT validate the URL. `validateServerSSRF(url)` is a separate call and is what reads `PTERODACTYL_ALLOWED_HOSTS`.
-- `basicStart(owner, repo, buildFn)` — calls `validateRequiredConfig`, sets `SESSION_ID`, registers `interactionCreate` + `clientReady`, logs in. Also `startWithHandlers`, `startWithFunctions`, `startBot`.
-- `commandBuilder(bot, commandsArray)`
-- `generateCard(bot)` — takes `ExtendedClient`, not an options object.
+Follow the TypeScript conventions in [`.claude/skills/typescript/SKILL.md`](.claude/skills/typescript/SKILL.md): naming and casing (including `snake_case` file names), formatting, file layout order, early returns, `interface` vs `type`, imports, type co-location, constant naming and dependency injection. Read it before writing or reviewing code.
+
+The rules in this file are specific to this project and take precedence over the skill:
+
+- Use the simplest form that holds. A comparison that lands on the safe default beats a validator and its error path (`env.GELBOORU_SFW?.trim().toLowerCase() !== 'false'`). Add validation or abstraction when the simple form fails, not in case it might.
+- Collaborators that reach the network are required constructor arguments. Never give them a default, and build them only in `standalone.ts`. Consumers narrow them with `Pick<>`.
+- Run Prettier after completing work.
+
+## Project Structure
+
+- `src/` - Main source code
+    - `standalone.ts` - Entry point for the standalone bot and composition root; the only `new Caller()`
+    - `index.ts` - Package exports for composite bots; re-exports only
+    - `config.ts` - `createProvider(caller, env?)`, which picks the provider from the environment
+    - `commands/` - Slash commands
+        - `buildCommands.ts` - Builds the command list passed to bongbot-core
+        - `image_command.ts` - `ImageCommand`, a command that searches for one fixed tag (`/clown`, `/fox`)
+        - `booru/master.ts` - The `/booru` master command
+        - `booru/search.ts` - The search subcommand
+    - `providers/` - Image board adapters
+        - `image_provider.ts` - The `ImageProvider` contract
+        - `gelbooru.ts` - Gelbooru searches, rating filtering and autocomplete
+        - `safebooru.ts` - Safebooru searches and autocomplete, without credentials
+        - `post_validation.ts` - Shared post and image URL validation, bound to the provider's host
+    - `helpers/`
+        - `image_downloader.ts` - Downloads the image and names the attachment
+        - `user_facing_error.ts` - Safe message for the embed, with the real cause on the stack
+        - `retrying_caller.ts` - Repeats a `get` that got no response at all
+- `tests/` - Test files, mirroring the `src/` layout
+
+## Shared Code (bongbot-core)
+
+The following are imported from `@pookiesoft/bongbot-core` and should NOT be duplicated locally:
+
+- `Caller` - No constructor arguments. `get(url, path?, params?, headers?, responseType?)`, `post(url, path?, headers?, body?)`. `responseType: 'binary'` returns `BinaryResponse`; 204/empty returns `null`; non-2xx throws. `get` does NOT validate the URL. `validateServerSSRF(url)` is a separate call and is what reads `PTERODACTYL_ALLOWED_HOSTS`.
+- `basicStart(owner, repo, buildFn)` - Calls `validateRequiredConfig`, sets `SESSION_ID`, registers `interactionCreate` + `clientReady`, logs in. Also `startWithHandlers`, `startWithFunctions`, `startBot`.
+- `commandBuilder(bot, commandsArray)` - Registers the commands
+- `generateCard(bot)` - Takes `ExtendedClient`, not an options object.
 - `buildError(interaction, error)` / `buildUnknownError`, `EMBED_BUILDER` (`new EMBED_BUILDER(attachment?)`, `.embed`, `.addDefaultFooter(bot)`, `.build()`), `LOGGER`, `validateRequiredConfig()`, `Utilities`, `getRandomFile`.
 - Types: `ExtendedClient`, `Logger`, `BinaryResponse`, `ResponseType`, `Command`.
 
-## Command contract
+## Important Notes
 
-Export `data` (SlashCommandBuilder), `execute(interaction, bot)`, `fullDesc` (`{ description, options }`). Optional `setupCollector(interaction, message)` and `autocomplete(interaction)`. Core's handler drops autocomplete interactions, so `standalone.ts` routes them itself.
-Multi-command systems use master/subcommand (`src/commands/booru/master.ts`): master declares `.addSubcommand()` and routes from `execute()` to one class per file. Standard going forward.
+- API calls should use `Caller` from `@pookiesoft/bongbot-core`
+- Every new source file needs a test file, or coverage fails the build
+- **Security invariant:** only `isImageUrl` in `src/providers/post_validation.ts` validates image URLs (HTTPS, no credentials, no port, a host at or under the provider's host, and an image extension). `HttpImageDownloader` validates nothing and is exported from `src/index.ts`. Only ever pass it a provider's validated `imageUrl`.
 
-## Tests
+## Test-Driven Development (Mandatory)
 
-Fakes are object literals matching `Pick<Caller, 'get'>` or `Pick<HttpImageDownloader, 'download'>`. Never patch a prototype to keep a test off the network; that means a seam was missed.
+Every change in behaviour MUST strictly follow TDD using the Red-Green-Refactor cycle, however small or trivial it seems.
 
-## Security invariant
+Tests assert behaviour, not implementation. A change that does not alter behaviour (e.g. re-architecting a service) needs no new failing test. The existing tests must cover the code and pass before and after, without changing what they assert. If coverage is missing, first add tests for the current behaviour.
 
-Image URLs are validated only by `isImageUrl` in `src/providers/post_validation.ts` (HTTPS, no credentials, no port, host at or under the host supplied by the provider, image extension). `HttpImageDownloader` validates nothing and is exported from `src/index.ts`. A provider's validated `imageUrl` is its only lawful input.
+1. **Red** - Write a failing test first that describes the desired behaviour. Run it and confirm it fails for the expected reason (not a syntax/import error) before writing any production code.
+2. **Green** - Write the minimum production code needed to make the failing test pass. Do not add untested behaviour, speculative features, or extra branches.
+3. **Refactor** - With all tests green, clean up the code and tests while keeping the full suite passing. Re-run tests after every refactor.
+
+Rules:
+
+- Never change behaviour in `src/` without a failing test that requires the change.
+- Work in small increments: one behaviour per Red-Green-Refactor cycle.
+- Bug fixes start with a test that reproduces the bug and fails before the fix is applied.
+- Do not delete, skip (`.skip`, `.todo`), or weaken existing tests to make a change pass. If a test is genuinely wrong, fix the test as its own explicit step and explain why.
+- Run the relevant test file after each step, and run the full suite (`npm test`) before considering a task complete. It fails below 100% coverage.
+- When reporting work, state the test(s) written, that they were observed failing, and that they now pass.
+- Once a Red - Green - Refactor cycle is complete, commit that increment.
+- Negative paths must be explicitly tested. If a branch is unreachable, ask "why". If it is truly unreachable, remove it.
+
+## Build and Development Commands
+
+```bash
+# Build for production (minified) and emit type declarations
+npm run build
+
+# Build and run in Docker for dev (requires docker and NODE_AUTH_TOKEN)
+npm run dev
+
+# Type-check src, then the tests
+npm run typecheck
+
+# Run all tests with coverage; fails below 100% statements, branches, functions or lines
+npm test
+
+# Run a single test file
+npx vitest run tests/commands/commands.test.ts
+
+# Watch mode
+npm run test:watch
+
+# Format all files with Prettier / check formatting without writing
+npx prettier --write .
+npx prettier --check .
+```
+
+### Entry Point and Bot Lifecycle
+
+`src/standalone.ts` bootstraps the standalone bot:
+
+1. Builds the caller, provider and image downloader
+2. Calls bongbot-core's `basicStart` with `buildCommands`
+3. Routes autocomplete interactions to the commands, because core's handler drops them
+
+### Command Structure
+
+Commands follow a consistent pattern:
+
+- `data`: SlashCommandBuilder definition
+- `execute(interaction, bot)`: Main handler for slash commands
+- `fullDesc`: Object with `description` and `options` for the help command
+- `setupCollector(interaction, message)`: Optional
+- `autocomplete(interaction)`: Optional
+
+Register new commands in `commandsArray` in `src/commands/buildCommands.ts`.
+
+### Subcommand Pattern (Booru)
+
+Systems with several commands use a master command with subcommands. See `src/commands/booru/master.ts`. This is the standard structure going forward:
+
+- The master file defines the SlashCommandBuilder with `.addSubcommand()`
+- Its `execute()` routes to one class per file
+
+### Testing Setup
+
+Tests use **Vitest**. Configuration lives in `vitest.config.ts`; there is no setup file and no MSW.
+
+- Fakes are object literals matching `Pick<Caller, 'get'>` or `Pick<HttpImageDownloader, 'download'>`.
+- Never patch a prototype to keep a test off the network. Needing to means a seam was missed.
