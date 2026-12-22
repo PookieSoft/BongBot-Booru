@@ -10,5 +10,6 @@ report.json
 dist/*
 data/*
 logs/*
-.claude/
+.claude/*
+!.claude/skills/
 test-results/
