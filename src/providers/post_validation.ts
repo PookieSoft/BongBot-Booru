@@ -4,11 +4,6 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 
 export function isImage(value: unknown, host: string): value is BoardPost {
     if (!isRecord(value) || !Number.isSafeInteger(value.id) || Number(value.id) <= 0) return false;
-    if (
-        typeof value.rating !== 'string' ||
-        !['general', 'sensitive', 'questionable', 'explicit'].includes(value.rating)
-    )
-        return false;
     return typeof value.file_url === 'string' && isImageUrl(value.file_url, host);
 }
 
@@ -30,7 +25,7 @@ export function isImageUrl(value: string, host: string): boolean {
 
 interface BoardPost {
     id: number;
-    rating: string;
+    rating?: unknown;
     file_url: string;
     sample_url?: string;
 }

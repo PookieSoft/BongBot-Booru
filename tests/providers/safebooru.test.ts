@@ -59,9 +59,12 @@ describe('Safebooru', () => {
         }
     );
 
-    it.each(['general', 'sensitive', 'questionable', 'explicit'])('does not filter the %s rating', async (rating) => {
-        expect((await provider([{ ...post, rating }]).api.search('solo'))?.id).toBe(42);
-    });
+    it.each(['general', 'safe', 'sensitive', 'questionable', 'explicit', 'unknown', undefined])(
+        'does not filter the %s rating',
+        async (rating) => {
+            expect((await provider([{ ...post, rating }]).api.search('solo'))?.id).toBe(42);
+        }
+    );
 
     it.each([[], null, [null], [{ ...post, file_url: 'https://gelbooru.com/a.png' }]])(
         'returns no images: %s',
