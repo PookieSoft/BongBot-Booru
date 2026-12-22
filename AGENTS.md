@@ -60,6 +60,27 @@ npx vitest run tests/commands/commands.test.ts    # single file
 Export `data` (SlashCommandBuilder), `execute(interaction, bot)`, `fullDesc` (`{ description, options }`). Optional `setupCollector(interaction, message)` and `autocomplete(interaction)`. Core's handler drops autocomplete interactions, so `standalone.ts` routes them itself.
 Multi-command systems use master/subcommand (`src/commands/booru/master.ts`): master declares `.addSubcommand()` and routes from `execute()` to one class per file. Standard going forward.
 
+## Test-Driven Development (Mandatory)
+
+Every change in behaviour MUST strictly follow TDD using the Red-Green-Refactor cycle, however small or trivial it seems.
+
+Tests assert behaviour, not implementation. A change that does not alter behaviour (e.g. re-architecting a service) needs no new failing test. The existing tests must cover the code and pass before and after, without changing what they assert. If coverage is missing, first add tests for the current behaviour.
+
+1. **Red** - Write a failing test first that describes the desired behaviour. Run it and confirm it fails for the expected reason (not a syntax/import error) before writing any production code.
+2. **Green** - Write the minimum production code needed to make the failing test pass. Do not add untested behaviour, speculative features, or extra branches.
+3. **Refactor** - With all tests green, clean up the code and tests while keeping the full suite passing. Re-run tests after every refactor.
+
+Rules:
+
+- Never change behaviour in `src/` without a failing test that requires the change.
+- Work in small increments: one behaviour per Red-Green-Refactor cycle.
+- Bug fixes start with a test that reproduces the bug and fails before the fix is applied.
+- Do not delete, skip (`.skip`, `.todo`), or weaken existing tests to make a change pass. If a test is genuinely wrong, fix the test as its own explicit step and explain why.
+- Run the relevant test file after each step, and run the full suite (`npm test`) before considering a task complete. It fails below 100% coverage.
+- When reporting work, state the test(s) written, that they were observed failing, and that they now pass.
+- Once a Red - Green - Refactor cycle is complete, commit that increment.
+- Negative paths must be explicitly tested. If a branch is unreachable, ask "why". If it is truly unreachable, remove it.
+
 ## Tests
 
 Fakes are object literals matching `Pick<Caller, 'get'>` or `Pick<HttpImageDownloader, 'download'>`. Never patch a prototype to keep a test off the network; that means a seam was missed.
