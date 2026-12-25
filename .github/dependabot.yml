@@ -4,9 +4,19 @@
 # https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
 
 version: 2
+
+# Lets Dependabot read @pookiesoft packages, which are on GitHub Packages.
+registries:
+  github-pookiesoft:
+    type: npm-registry
+    url: https://npm.pkg.github.com
+    token: ${{ secrets.DEPENDABOT_NPM_TOKEN }}
+
 updates:
   - package-ecosystem: "npm" # See documentation for possible values
     directory: "/" # Location of package manifests
+    registries:
+      - github-pookiesoft
     schedule:
       interval: "weekly"
     labels: []
