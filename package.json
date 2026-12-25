@@ -28,7 +28,7 @@
         "test:watch": "vitest"
     },
     "dependencies": {
-        "@pookiesoft/bongbot-core": "^1.7.0",
+        "@pookiesoft/bongbot-core": "^1.11.3",
         "discord.js": "^14.26.4"
     },
     "devDependencies": {
