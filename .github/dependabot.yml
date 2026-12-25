@@ -10,3 +10,8 @@ updates:
     schedule:
       interval: "weekly"
     labels: []
+    # One PR for all minor and patch updates, to review and release them together. Major updates still get
+    # their own PRs, for a human to review.
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
