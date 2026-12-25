@@ -21,31 +21,29 @@ vi.mock('node:fs', async (importOriginal) => {
 
 // Vitest clears mocks between tests, so the module runs once and its evidence is kept here.
 const startup = {} as {
-    mkdir: unknown[];
-    mkdirOrder: number;
+    foldersCreated: unknown[][];
     start: unknown[];
-    startOrder: number;
     event: string;
     listener: (interaction: unknown) => void;
 };
 
 beforeAll(async () => {
     await import('../src/standalone.js');
-    startup.mkdir = vi.mocked(mkdirSync).mock.calls[0];
-    startup.mkdirOrder = vi.mocked(mkdirSync).mock.invocationCallOrder[0];
+    startup.foldersCreated = [...vi.mocked(mkdirSync).mock.calls];
     startup.start = vi.mocked(basicStart).mock.calls[0];
-    startup.startOrder = vi.mocked(basicStart).mock.invocationCallOrder[0];
     [startup.event, startup.listener] = client.on.mock.calls[0];
 });
 
 it('starts the standalone service through Core with all commands', () => {
-    expect(startup.mkdir).toEqual(['logs', { recursive: true }]);
-    expect(startup.mkdirOrder).toBeLessThan(startup.startOrder);
     expect(startup.start).toEqual(['PookieSoft', 'BongBot-Booru', expect.any(Function)]);
     const builder = startup.start[2] as Parameters<typeof basicStart>[2];
     const bot = { commands: new Collection() } as Parameters<typeof builder>[0];
     expect(builder(bot)).toHaveLength(3);
     expect([...bot.commands.keys()]).toEqual(['clown', 'fox', 'booru']);
+});
+
+it('does not create a logs folder, so Core logs to the console when none is mounted', () => {
+    expect(startup.foldersCreated).toEqual([]);
 });
 
 it('answers an autocomplete interaction Core would have dropped', () => {
