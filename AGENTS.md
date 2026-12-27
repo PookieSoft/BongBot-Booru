@@ -132,6 +132,8 @@ npx prettier --check .
 2. Calls bongbot-core's `basicStart` with `buildCommands`
 3. Routes autocomplete interactions to the commands, because core's handler drops them
 
+On `SIGINT` or `SIGTERM`, core disconnects from Discord, closes its loggers and exits.
+
 ### Command Structure
 
 Commands follow a consistent pattern:
