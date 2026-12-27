@@ -1,4 +1,4 @@
-FROM node:24-slim AS builder
+FROM node:26-slim AS builder
 WORKDIR /app
 RUN apt-get update && apt-get install -y python3 make g++ --no-install-recommends && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json .npmrc ./
@@ -9,7 +9,7 @@ COPY tsconfig.json esbuild.config.mjs ./
 COPY src ./src
 RUN npm run build && npm prune --omit=dev
 
-FROM node:24-slim AS release
+FROM node:26-slim AS release
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=builder --chown=node:node /app/node_modules ./node_modules
