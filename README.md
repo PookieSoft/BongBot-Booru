@@ -114,6 +114,19 @@ Your provider must expose a `site` name and referer, return an `ImagePost` or `n
 
 To add a board to this repository, fork it, add the provider and its tests under `src/providers/` and `tests/providers/`, then wire its factory into `src/config.ts`. Use the shared `isImage` and `isImageUrl` checks in `src/providers/post_validation.ts` for provider responses. Keep the provider's API and image hosts fixed in code; do not accept a server URL from a command or environment variable. The existing commands and downloader will then work with the new provider. Run `npm run typecheck`, `npm test`, and `npm run build` before using the fork.
 
+## Response images
+
+Error messages attach a random picture. This needs no setup, because BongBot-Core comes with its own pictures.
+
+To use your own, put them in `dist/responses`, in the folder your bot runs from. They replace Core's pictures.
+
+If you bundle your bot into one file, Core's pictures are not in the bundle, and errors are sent without one. To keep them, copy them over:
+
+```sh
+mkdir -p dist/responses
+cp -r node_modules/@pookiesoft/bongbot-booru/dist/responses/. dist/responses/
+```
+
 ## Tests and dependencies
 
 `npm test` runs Vitest once with V8 coverage and requires 100% coverage of statements, branches, functions, and lines. Coverage excludes `src/index.ts` and `src/providers/image_provider.ts`, which contain only re-exports and interfaces. TypeScript checks both, and command tests import through the public index.
